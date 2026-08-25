@@ -215,6 +215,28 @@ export function dryRunSuppressed(action: string): string {
   return `  ⟂ [dry-run] would ${action}`;
 }
 
+// Where a slice sits in the spec's build order, 1-based — the numerator of every
+// `n/total` the run reports (the slice header, the Herdr pane title, and the Discord
+// thread's `building…`/`merged` lines).
+//
+// Derived from the ORDER, never from how many slices this process happened to build.
+// The two differ on exactly the case that matters: a resumed run skips straight to the
+// first open slice, so a run-local tally restarts at `1/26` on a spec that is really at
+// `20/26` — and the denominator, fixed at the thread header when the run opened, spans
+// the whole spec including the slices earlier runs landed. Reading the numerator from
+// the same list the denominator counts is what keeps the pair meaning one thing.
+//
+// A slice absent from the order was added after this run resolved it; it has no
+// position in that list, so the caller's run-local count stands in.
+export function slicePosition(
+  order: readonly number[],
+  slice: number,
+  fallback: number,
+): number {
+  const at = order.indexOf(slice);
+  return at === -1 ? fallback : at + 1;
+}
+
 // The header framing one slice in a long multi-slice run so the streamed output
 // stays readable.
 export function formatSliceHeader(o: {

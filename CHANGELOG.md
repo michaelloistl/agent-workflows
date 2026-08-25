@@ -8,6 +8,13 @@ version without editing their workflow on every release.
 
 ## Unreleased
 
+- **Progress counters count the spec, not the process.** A resumed `implement-spec` run
+  starts at the first *open* slice, but its `n/total` numerator counted only the slices
+  that run had built — so a spec 19 slices deep reported `1/26` again after a restart,
+  against a denominator spanning the whole spec. The numerator now reads the slice's
+  index in the resolved build order, so the terminal's slice header, the Herdr pane
+  title, and the Discord thread's *building…* / *merged* lines all resume at `20/26`.
+
 ## v1.8.0 — 2026-08-21
 
 - **A Discord run surface for local spec runs (ADR-0012).** Set `DISCORD_WEBHOOK_URL` in

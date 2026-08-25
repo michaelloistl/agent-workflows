@@ -130,6 +130,7 @@ import {
   formatPreview,
   formatSliceHeader,
   formatSliceFooter,
+  slicePosition,
   formatSpecSummary,
   parseMergeView,
   mergeConfirmed,
@@ -749,7 +750,11 @@ async function landSlice(slice: number, sliceBranch: string): Promise<void> {
   // `slice merged` (ADR-0012), emitted where the run log records it. Awaited rather
   // than fired off: it costs about 0.4s against a slice measured in minutes, and it
   // keeps the thread in the order the run actually happened.
-  await discord.noteSliceMerged({ slice, position: built.length, total: order.length });
+  await discord.noteSliceMerged({
+    slice,
+    position: slicePosition(order, slice, built.length),
+    total: order.length,
+  });
   lastMerged = slice;
   phase = "advance";
 }
@@ -838,7 +843,10 @@ async function drive(): Promise<never> {
 
     // action.type === "run-slice": build (or resume) this slice.
     const slice = action.slice;
-    const position = built.length + 1;
+    // Where this slice sits in the SPEC's order, not in this process's tally — a run
+    // resumed after a restart begins at the first open slice, and a run-local count
+    // would report it as `1/26` against a denominator that spans the whole spec.
+    const position = slicePosition(order, slice, built.length + 1);
     console.log(formatSliceHeader({ position, total: order.length, slice, specBranch }));
 
     const sliceTitle = JSON.parse(

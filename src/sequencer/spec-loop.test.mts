@@ -9,6 +9,7 @@ import {
   dryRunSuppressed,
   formatSliceHeader,
   formatSliceFooter,
+  slicePosition,
   formatSpecSummary,
   specFlagConflict,
   previewGate,
@@ -194,6 +195,20 @@ test("dryRunSuppressed prefixes the suppressed action", () => {
 test("formatSliceHeader frames a slice with its position", () => {
   const out = formatSliceHeader({ position: 2, total: 3, slice: 6, specBranch: "agent/spec-3-x" });
   assert.match(out, /slice 2\/3: #6 → agent\/spec-3-x/);
+});
+
+// The numerator is read from the spec's order, so a run that resumes mid-spec reports
+// where the SPEC is — the bug this replaced restarted the count at 1 on every process.
+test("slicePosition indexes the slice in the spec's order, not the run's tally", () => {
+  const order = [4, 5, 6];
+  assert.equal(slicePosition(order, 4, 1), 1);
+  assert.equal(slicePosition(order, 6, 1), 3);
+});
+
+// A slice added after the run resolved its order has no position in it; the caller's
+// run-local count stands in rather than the lookup reporting a nonsense 0.
+test("slicePosition falls back for a slice absent from the order", () => {
+  assert.equal(slicePosition([4, 5, 6], 9, 2), 2);
 });
 
 test("formatSliceFooter distinguishes merged, would-merge, and built", () => {
